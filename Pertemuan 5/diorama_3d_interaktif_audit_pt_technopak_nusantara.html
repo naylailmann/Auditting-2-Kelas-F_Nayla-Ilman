@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diorama 3D Interaktif Audit - PT Technopak Nusantara</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        /* Custom Scrollbar for Sidebar & Modal */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.6);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .pulse-ring {
+            animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulseRing {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- 3D Viewport Section -->
+    <div id="canvas-container" class="relative w-full lg:flex-1 h-[55vh] lg:h-full bg-gradient-to-b from-slate-900 via-slate-950 to-black">
+        
+        <!-- Top Header Overlay -->
+        <div class="absolute top-3 left-3 right-3 sm:right-auto sm:top-5 sm:left-5 z-10 glass-panel px-4 py-3 sm:px-5 sm:py-4 rounded-2xl shadow-2xl max-w-md pointer-events-auto">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 shrink-0">
+                        <i class="fa-solid fa-building-columns text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">PT Technopak Nusantara</h1>
+                        <p class="text-xs text-slate-400">Diorama 3D Audit • KAP Haryanto & Rekan</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-audio" onclick="toggleAudio()" title="Suara Interaksi" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center justify-center transition">
+                        <i class="fa-solid fa-volume-high text-xs"></i>
+                    </button>
+                    <button onclick="openKKPModal()" title="Buka Dokumen Lengkap KKP" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-lg shadow-sky-600/30 transition">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <span class="hidden sm:inline">KKP Lengkap</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Hint Pill (Top Right on Desktop) -->
+        <div class="hidden md:flex absolute top-5 right-5 z-10 glass-panel px-3.5 py-2 rounded-xl text-xs text-slate-300 items-center gap-2 pointer-events-none">
+            <i class="fa-solid fa-computer-mouse text-sky-400"></i>
+            <span>Drag: Putar • Scroll: Zoom • Klik Ruangan: Fokus</span>
+        </div>
+
+        <!-- Hover Tooltip for 3D Objects -->
+        <div id="hover-tooltip" class="hidden fixed z-30 pointer-events-none glass-panel px-3 py-1.5 rounded-lg text-xs font-medium text-white shadow-xl border border-sky-400/40">
+            Klik untuk masuk zona
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <div id="nav-bar" class="absolute bottom-3 sm:bottom-6 left-1/2 -translate-x-1/2 z-10 glass-panel p-1.5 rounded-2xl sm:rounded-full shadow-2xl flex items-center gap-1 overflow-x-auto max-w-[95vw]">
+            <button onclick="focusRoom(0)" data-room="0" class="nav-btn active px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-sky-600 text-white shadow-md">
+                <i class="fa-solid fa-border-all"></i>
+                <span>Semua</span>
+            </button>
+            <button onclick="focusRoom(1)" data-room="1" class="nav-btn px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span>1. Bukti Fisik</span>
+            </button>
+            <button onclick="focusRoom(2)" data-room="2" class="nav-btn px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>2. KKP & AJE</span>
+            </button>
+            <button onclick="focusRoom(3)" data-room="3" class="nav-btn px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                <span>3. Verifikasi ERP</span>
+            </button>
+            <button onclick="focusRoom(4)" data-room="4" class="nav-btn px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span>4. Opini Audit</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Right / Bottom Info & Interactive Audit Panel -->
+    <aside id="info-panel" class="w-full lg:w-[430px] h-[45vh] lg:h-full bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col z-20 shadow-2xl">
+        
+        <!-- Tabs inside Sidebar -->
+        <div class="flex border-b border-slate-800 px-4 pt-3 gap-2 shrink-0 bg-slate-950/50">
+            <button onclick="switchSideTab('detail')" id="tab-detail" class="side-tab pb-2.5 px-2 text-xs font-bold border-b-2 border-sky-400 text-sky-400 transition">
+                <i class="fa-solid fa-cube mr-1"></i> Detail Zona
+            </button>
+            <button onclick="switchSideTab('simulator')" id="tab-simulator" class="side-tab pb-2.5 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-sliders mr-1"></i> Simulator AJE & Opini
+            </button>
+            <button onclick="switchSideTab('memo')" id="tab-memo" class="side-tab pb-2.5 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i> Memo Temuan
+            </button>
+        </div>
+
+        <!-- Scrollable Content Container -->
+        <div class="p-5 overflow-y-auto flex-1 space-y-5" id="sidebar-scroll">
+            
+            <!-- TAB 1: DETAIL ZONA -->
+            <div id="view-detail" class="space-y-4">
+                <div id="panel-content">
+                    <!-- Dynamic content injected via JS -->
+                </div>
+            </div>
+
+            <!-- TAB 2: SIMULATOR AJE & OPINI -->
+            <div id="view-simulator" class="hidden space-y-4">
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Status Opini Auditor (SA 450 & 700)</span>
+                        <button onclick="toggleAllAJE()" id="btn-toggle-all" class="text-xs text-sky-400 hover:underline font-semibold">Setujui Semua</button>
+                    </div>
+                    <div id="opinion-status-card" class="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 transition-all">
+                        <div class="flex items-center gap-2.5">
+                            <i id="opinion-icon" class="fa-solid fa-circle-xmark text-rose-500 text-xl"></i>
+                            <div>
+                                <div id="opinion-title" class="text-sm font-extrabold text-rose-400">OPINI TIDAK WAJAR (ADVERSE)</div>
+                                <div id="opinion-sub" class="text-xs text-slate-300 mt-0.5">Salah saji belum dikoreksi melebihi PM (Rp 500 Juta)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress bar Misstatement vs Materiality -->
+                    <div class="mt-4 space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Sisa Salah Saji (Unadjusted):</span>
+                            <span id="remaining-misstatement" class="font-bold text-rose-400">Rp 4.309.000.000</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="misstatement-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: 100%;"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] text-slate-500">
+                            <span>Batas Trivial: Rp 15 Jt</span>
+                            <span>TE: Rp 300 Jt</span>
+                            <span>PM: Rp 500 Jt</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Checklist AJE 1 - 6 -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">Simulasi Persetujuan Manajemen (AJE 1–6)</h4>
+                    <div id="aje-checklist" class="space-y-2">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: MEMORANDUM TEMUAN -->
+            <div id="view-memo" class="hidden space-y-4">
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[11px] font-bold">TEMUAN 1 • PSAK 72</span>
+                        <span class="text-xs font-bold text-amber-300">Rp 1.850.000.000</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-white">Pengakuan Penjualan Prematur & Fiktif</h4>
+                    <p class="text-xs text-slate-300 leading-relaxed"><strong>Kondisi:</strong> Pencatatan penjualan akhir Des 2023 tanpa bukti pengiriman sah (INV-10280) & pergeseran FOB Destination (INV-10288, INV-10292).</p>
+                    <p class="text-xs text-slate-300 leading-relaxed"><strong>Akibat:</strong> Penjualan & Piutang overstated Rp 1,85 Miliar; Utang PPN Keluaran overstated Rp 203,5 Juta.</p>
+                    <p class="text-xs text-sky-300 leading-relaxed"><strong>Rekomendasi:</strong> Bukukan AJE 1–3 & kunci posting ERP sebelum konfirmasi penerimaan barang.</p>
+                </div>
+
+                <div class="bg-rose-500/10 border border-rose-500/30 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[11px] font-bold">TEMUAN 2 • ISA 240 & COSO</span>
+                        <span class="text-xs font-bold text-rose-300">Rp 180.000.000</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-white">Penggelapan Kas Tunai & Write-Off Fiktif</h4>
+                    <p class="text-xs text-slate-300 leading-relaxed"><strong>Kondisi:</strong> Staf kasir menggelapkan pelunasan PT Indah Karya Rp 180 Juta dan menutupinya via penghapusan piutang fiktif (lapping PT Garudafood).</p>
+                    <p class="text-xs text-slate-300 leading-relaxed"><strong>Akibat:</strong> Kerugian kas langsung Rp 180 Juta & penyajian CKPN menyesatkan.</p>
+                    <p class="text-xs text-sky-300 leading-relaxed"><strong>Rekomendasi:</strong> Cabut akses kasir ke subledger piutang, otorisasi dual-sign CFO, dan investigasi hukum.</p>
+                </div>
+
+                <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-xl p-4 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 text-[11px] font-bold">TEMUAN 3 • PSAK 71</span>
+                        <span class="text-xs font-bold text-indigo-300">Rp 1.680.000.000</span>
+                    </div>
+                    <h4 class="text-sm font-bold text-white">Understatement CKPN Piutang Macet</h4>
+                    <p class="text-xs text-slate-300 leading-relaxed"><strong>Kondisi:</strong> Piutang PT Megatronics dalam status PKPU belum dibentuk cadangan penurunan nilai yang memadai (AJE 6).</p>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+    <!-- Full KKP Modal -->
+    <div id="kkp-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Indeks KKP-B.100 • Periode 31 Des 2023</span>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Kertas Kerja Pemeriksaan Utama — PT Technopak Nusantara</h3>
+                </div>
+                <button onclick="closeKKPModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-6 text-xs sm:text-sm">
+                <!-- Matriks Materialitas -->
+                <div>
+                    <h4 class="font-bold text-sky-400 mb-2 uppercase text-xs tracking-wider">1. Matriks Materialitas Audit (SA 320)</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                            <div class="text-slate-400 text-xs">Benchmark Omzet</div>
+                            <div class="font-bold text-white mt-1">Rp 50.000.000.000</div>
+                        </div>
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                            <div class="text-slate-400 text-xs">Planning Mat. (1%)</div>
+                            <div class="font-bold text-amber-400 mt-1">Rp 500.000.000</div>
+                        </div>
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                            <div class="text-slate-400 text-xs">Tolerable Error (60%)</div>
+                            <div class="font-bold text-sky-400 mt-1">Rp 300.000.000</div>
+                        </div>
+                        <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                            <div class="text-slate-400 text-xs">Trivial Threshold (5%)</div>
+                            <div class="font-bold text-emerald-400 mt-1">Rp 15.000.000</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Schedule of Proposed AJE -->
+                <div>
+                    <h4 class="font-bold text-sky-400 mb-2 uppercase text-xs tracking-wider">2. Schedule of Proposed Audit Adjusting Journal Entries (AJE)</h4>
+                    <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-950 text-slate-300 border-b border-slate-800">
+                                    <th class="p-3">No. AJE</th>
+                                    <th class="p-3">Akun & Deskripsi Koreksi</th>
+                                    <th class="p-3 text-right">Debet (Rp)</th>
+                                    <th class="p-3 text-right">Kredit (Rp)</th>
+                                    <th class="p-3">Acuan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/80 text-slate-300">
+                                <tr>
+                                    <td class="p-3 font-bold text-amber-400">AJE 1</td>
+                                    <td class="p-3">Penjualan & Utang PPN Keluaran<br><span class="text-slate-400">Cr. Piutang Usaha — PT Borneo Prima (Fiktif INV-10280)</span></td>
+                                    <td class="p-3 text-right font-mono">680.000.000<br>74.800.000</td>
+                                    <td class="p-3 text-right font-mono"><br>754.800.000</td>
+                                    <td class="p-3">PSAK 72</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold text-amber-400">AJE 2</td>
+                                    <td class="p-3">Penjualan & Utang PPN Keluaran<br><span class="text-slate-400">Cr. Piutang Usaha — PT Mutiara Elektro (Cutoff INV-10288)</span></td>
+                                    <td class="p-3 text-right font-mono">850.000.000<br>93.500.000</td>
+                                    <td class="p-3 text-right font-mono"><br>943.500.000</td>
+                                    <td class="p-3">PSAK 72</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold text-amber-400">AJE 3</td>
+                                    <td class="p-3">Penjualan & Utang PPN Keluaran<br><span class="text-slate-400">Cr. Piutang Usaha — PT Cipta Graha (Cutoff INV-10292)</span></td>
+                                    <td class="p-3 text-right font-mono">320.000.000<br>35.200.000</td>
+                                    <td class="p-3 text-right font-mono"><br>355.200.000</td>
+                                    <td class="p-3">PSAK 72</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold text-emerald-400">AJE 4</td>
+                                    <td class="p-3">Piutang Usaha — PT Elang Perkasa Tech (Unbilled SJ-8842)<br><span class="text-slate-400">Cr. Penjualan & Utang PPN Keluaran</span></td>
+                                    <td class="p-3 text-right font-mono">999.000.000</td>
+                                    <td class="p-3 text-right font-mono">900.000.000<br>99.000.000</td>
+                                    <td class="p-3">PSAK 72</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold text-rose-400">AJE 5</td>
+                                    <td class="p-3">Kerugian Penggelapan Kas (PT Indah Karya)<br><span class="text-slate-400">Cr. Cadangan Kerugian Penurunan Nilai (CKPN)</span></td>
+                                    <td class="p-3 text-right font-mono">180.000.000</td>
+                                    <td class="p-3 text-right font-mono"><br>180.000.000</td>
+                                    <td class="p-3">ISA 240</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-bold text-indigo-400">AJE 6</td>
+                                    <td class="p-3">Beban Kerugian Piutang (PKPU PT Megatronics)<br><span class="text-slate-400">Cr. Cadangan Kerugian Penurunan Nilai (CKPN)</span></td>
+                                    <td class="p-3 text-right font-mono">1.680.000.000</td>
+                                    <td class="p-3 text-right font-mono"><br>1.680.000.000</td>
+                                    <td class="p-3">PSAK 71</td>
+                                </tr>
+                                <tr class="bg-slate-950 font-bold text-white">
+                                    <td colspan="2" class="p-3">TOTAL USULAN JURNAL PENYESUAIAN AUDIT (AJE)</td>
+                                    <td class="p-3 text-right font-mono text-sky-400">Rp 4.912.500.000</td>
+                                    <td class="p-3 text-right font-mono text-sky-400">Rp 4.912.500.000</td>
+                                    <td class="p-3">KKP-B.100</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO SYNTHESIZER (NO EXTERNAL URL)
+        // ==========================================
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function playTone(freq = 520, type = 'sine', duration = 0.12, vol = 0.08) {
+            if (!audioEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignore audio block before user interaction
+            }
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('btn-audio');
+            btn.innerHTML = audioEnabled 
+                ? '<i class="fa-solid fa-volume-high text-xs text-sky-400"></i>' 
+                : '<i class="fa-solid fa-volume-xmark text-xs text-slate-500"></i>';
+            if (audioEnabled) playTone(660, 'sine', 0.1);
+        }
+
+        // ==========================================
+        // 2. AUDIT DATA & STATE
+        // ==========================================
+        const roomData = {
+            0: {
+                badge: "Overview Diorama 4 Sekat",
+                badgeStyle: "bg-sky-500/20 text-sky-400 border-sky-500/40",
+                title: "Alur Kompleks Audit PT Technopak Nusantara",
+                desc: "Pandangan isometrik 4 ruangan saling terhubung yang merepresentasikan siklus penugasan audit KAP Haryanto & Rekan per 31 Desember 2023—mulai dari vouching bukti fisik hingga perumusan opini.",
+                metrics: [
+                    { label: "Planning Materiality", val: "Rp 500 Jt", color: "text-amber-400" },
+                    { label: "Tolerable Error (TE)", val: "Rp 300 Jt", color: "text-sky-400" }
+                ],
+                evidenceTitle: "Ringkasan Temuan & Materialitas",
+                evidence: [
+                    { name: "Benchmark Omzet / Aset", val: "Rp 50,00 Miliar", highlight: false },
+                    { name: "Total Salah Saji (SUM)", val: "Rp 4,309 Miliar", highlight: true },
+                    { name: "Total Koreksi AJE 1–6", val: "Rp 4,912 Miliar", highlight: false },
+                    { name: "Status Pengendalian (TOC)", val: "TIDAK EFEKTIF", highlight: true }
+                ],
+                cta: { label: "Simulasikan Persetujuan AJE", action: "switchSideTab('simulator')" },
+                targetPos: { x: 0, y: 1, z: 0 },
+                camPos: { x: 24, y: 21, z: 24 }
+            },
+            1: {
+                badge: "Zona 1 • Pemeriksaan Fisik",
+                badgeStyle: "bg-amber-500/20 text-amber-400 border-amber-500/40",
+                title: "Ruang Pengujian Substantif & Bukti Fisik",
+                desc: "Auditor senior melakukan vouching & tracing terhadap faktur penjualan akhir tahun, surat jalan pengiriman (FOB Destination), dan dokumen pelunasan kas tunai.",
+                metrics: [
+                    { label: "Asersi Utama", val: "Occurrence & Cutoff", color: "text-amber-400" },
+                    { label: "Risiko Deteksi", val: "LOW (Perluas Uji)", color: "text-rose-400" }
+                ],
+                evidenceTitle: "Sampel Bukti Fisik Bermasalah",
+                evidence: [
+                    { name: "INV-10280 (Fiktif Tanpa SJ)", val: "Rp 680.000.000", highlight: true },
+                    { name: "INV-10288 (Cutoff FOB Dest.)", val: "Rp 850.000.000", highlight: true },
+                    { name: "INV-10292 (Cutoff FOB Dest.)", val: "Rp 320.000.000", highlight: true },
+                    { name: "SJ-8842 (Unbilled Shipment)", val: "Rp 900.000.000", highlight: false },
+                    { name: "Kas PT Indah Karya (Lapping)", val: "Rp 180.000.000", highlight: true }
+                ],
+                cta: { label: "Lihat Memo Temuan Fisik", action: "switchSideTab('memo')" },
+                targetPos: { x: -6, y: 1.5, z: -6 },
+                camPos: { x: -6, y: 10.5, z: 3.5 }
+            },
+            2: {
+                badge: "Zona 2 • Kertas Kerja (KKP)",
+                badgeStyle: "bg-emerald-500/20 text-emerald-400 border-emerald-500/40",
+                title: "Ruang Kompilasi KKP & Jurnal Penyesuaian",
+                desc: "Penyusunan Working Trial Balance (WTB), penghitungan ulang cadangan kerugian penurunan nilai (CKPN) PSAK 71, serta perumusan AJE 1 s.d. AJE 6.",
+                metrics: [
+                    { label: "Indeks Utama", val: "KKP-B.100", color: "text-emerald-400" },
+                    { label: "Total AJE 1–6", val: "Rp 4,91 Miliar", color: "text-sky-400" }
+                ],
+                evidenceTitle: "Rekapitulasi Jurnal Koreksi (AJE)",
+                evidence: [
+                    { name: "AJE 1–3 (Eliminasi Sales & PPN)", val: "Rp 2.053.500.000", highlight: true },
+                    { name: "AJE 4 (Pengakuan Unbilled)", val: "Rp 999.000.000", highlight: false },
+                    { name: "AJE 5 (Rugi Penggelapan Kas)", val: "Rp 180.000.000", highlight: true },
+                    { name: "AJE 6 (Kurang CKPN Megatronics)", val: "Rp 1.680.000.000", highlight: true }
+                ],
+                cta: { label: "Buka Tabel KKP Lengkap", action: "openKKPModal()" },
+                targetPos: { x: 6, y: 1.5, z: -6 },
+                camPos: { x: 6, y: 10.5, z: 3.5 }
+            },
+            3: {
+                badge: "Zona 3 • Verifikasi ERP & SA 505",
+                badgeStyle: "bg-indigo-500/20 text-indigo-400 border-indigo-500/40",
+                title: "Ruang Konfirmasi Eksternal & Audit Trail ERP",
+                desc: "Papan investigasi benang merah menghubungkan jawaban konfirmasi piutang pelanggan (SA 505) dengan log override limit kredit serta tumpang tindih akses kasir di sistem ERP.",
+                metrics: [
+                    { label: "Control Risk (CR)", val: "HIGH / MAXIMUM", color: "text-rose-400" },
+                    { label: "Standar Audit", val: "SA 330 & SA 505", color: "text-indigo-400" }
+                ],
+                evidenceTitle: "Defisiensi Pengendalian Internal",
+                evidence: [
+                    { name: "C-01: Override Limit Kredit", val: "Tanpa Otorisasi", highlight: true },
+                    { name: "C-02 & C-03: Gap Nomor SJ", val: "Dokumen Hilang", highlight: true },
+                    { name: "C-05: Kasir Access Overlap", val: "Akses Subledger AR", highlight: true },
+                    { name: "Konfirmasi PT Borneo Prima", val: "Selisih Rp 754,8 Jt", highlight: false }
+                ],
+                cta: { label: "Baca Rekomendasi ERP", action: "switchSideTab('memo')" },
+                targetPos: { x: -6, y: 1.5, z: 6 },
+                camPos: { x: -6, y: 10.5, z: 15.5 }
+            },
+            4: {
+                badge: "Zona 4 • Konferensi & Opini Audit",
+                badgeStyle: "bg-rose-500/20 text-rose-400 border-rose-500/40",
+                title: "Ruang Perumusan Opini Audit Partner",
+                desc: "Evaluasi dampak salah saji yang tidak dikoreksi (SA 450). Jika manajemen menolak AJE material & pervasif ini, KAP menerbitkan Opini Tidak Wajar (Adverse Opinion).",
+                metrics: [
+                    { label: "Sisa Salah Saji", val: "Rp 4,309 Miliar", color: "text-rose-400" },
+                    { label: "Batas PM (SA 320)", val: "Rp 500 Juta", color: "text-amber-400" }
+                ],
+                evidenceTitle: "Skenario Perumusan Opini",
+                evidence: [
+                    { name: "Jika AJE 1–6 Disetujui", val: "Wajar Tanpa Pengecualian", highlight: false },
+                    { name: "Jika AJE Ditolak (Pervasif)", val: "Tidak Wajar (Adverse)", highlight: true },
+                    { name: "Reviewer Akhir", val: "Audit Partner KAP", highlight: false }
+                ],
+                cta: { label: "Jalankan Simulator Opini", action: "switchSideTab('simulator')" },
+                targetPos: { x: 6, y: 1.5, z: 6 },
+                camPos: { x: 6, y: 10.5, z: 15.5 }
+            }
+        };
+
+        const ajeItems = [
+            { id: 1, code: "AJE 1", title: "Eliminasi Penjualan Fiktif PT Borneo Prima", impact: 680000000, ref: "KKP-B.210", approved: false },
+            { id: 2, code: "AJE 2", title: "Koreksi Cutoff FOB Dest. PT Mutiara Elektro", impact: 850000000, ref: "KKP-B.220", approved: false },
+            { id: 3, code: "AJE 3", title: "Koreksi Cutoff FOB Dest. PT Cipta Graha", impact: 320000000, ref: "KKP-B.221", approved: false },
+            { id: 4, code: "AJE 4", title: "Pengakuan Unbilled Shipment PT Elang Perkasa", impact: 900000000, ref: "KKP-B.230", approved: false },
+            { id: 5, code: "AJE 5", title: "Rekonstruksi Penggelapan Kas PT Indah Karya", impact: 180000000, ref: "KKP-B.310", approved: false },
+            { id: 6, code: "AJE 6", title: "Penambahan CKPN Piutang Macet PT Megatronics", impact: 1379000000, ref: "KKP-B.320", approved: false }
+        ];
+        // Note: Total impact = 680 + 850 + 320 + 900 + 180 + 1379 = 4.309.000.000 (sesuai SUM Rp 4.309.000.000)
+
+        // ==========================================
+        // 3. THREE.JS SCENE SETUP
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x090d16, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 500);
+        camera.position.set(24, 21, 24);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2.15;
+        controls.minDistance = 7;
+        controls.maxDistance = 48;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.75);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        dirLight.position.set(18, 28, 14);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 70;
+        const d = 18;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // Room Accent Point Lights
+        const roomConfigs = [
+            { id: 1, x: -6, z: -6, color: 0xf59e0b, label: "ZONA 1: BUKTI FISIK" },
+            { id: 2, x: 6,  z: -6, color: 0x10b981, label: "ZONA 2: KKP & AJE" },
+            { id: 3, x: -6, z: 6,  color: 0x6366f1, label: "ZONA 3: VERIFIKASI ERP" },
+            { id: 4, x: 6,  z: 6,  color: 0xef4444, label: "ZONA 4: OPINI AUDIT" }
+        ];
+
+        const roomLights = {};
+        roomConfigs.forEach(rc => {
+            const pLight = new THREE.PointLight(rc.color, 1.1, 15);
+            pLight.position.set(rc.x, 5.2, rc.z);
+            scene.add(pLight);
+            roomLights[rc.id] = pLight;
+        });
+
+        // ==========================================
+        // 4. PROCEDURAL DIORAMA ARCHITECTURE & PROPS
+        // ==========================================
+        const dioramaGroup = new THREE.Group();
+        scene.add(dioramaGroup);
+
+        const interactiveMeshes = [];
+
+        // Main Diorama Base Plinth
+        const plinth = new THREE.Mesh(
+            new THREE.BoxGeometry(25, 1.2, 25),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.2 })
+        );
+        plinth.position.y = -0.65;
+        plinth.receiveShadow = true;
+        dioramaGroup.add(plinth);
+
+        // Trim border around plinth
+        const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(25.3, 0.25, 25.3),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.6 })
+        );
+        trim.position.y = -0.15;
+        dioramaGroup.add(trim);
+
+        // 4 Colored Zone Floor Tiles (Clickable)
+        roomConfigs.forEach(rc => {
+            const floorGroup = new THREE.Group();
+            
+            const tile = new THREE.Mesh(
+                new THREE.BoxGeometry(11.6, 0.15, 11.6),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.1 })
+            );
+            tile.position.set(rc.x, 0.02, rc.z);
+            tile.receiveShadow = true;
+            tile.userData = { roomId: rc.id, label: rc.label };
+            floorGroup.add(tile);
+            interactiveMeshes.push(tile);
+
+            // Glowing Zone Accent Strip on Floor Edge
+            const strip = new THREE.Mesh(
+                new THREE.BoxGeometry(11.4, 0.04, 11.4),
+                new THREE.MeshBasicMaterial({ color: rc.color, transparent: true, opacity: 0.12 })
+            );
+            strip.position.set(rc.x, 0.1, rc.z);
+            floorGroup.add(strip);
+
+            // Floating Sprite Label for Each Room
+            const sprite = createTextSprite(rc.label, rc.color);
+            sprite.position.set(rc.x, 4.8, rc.z);
+            sprite.userData = { roomId: rc.id, label: rc.label };
+            floorGroup.add(sprite);
+            interactiveMeshes.push(sprite);
+
+            dioramaGroup.add(floorGroup);
+        });
+
+        // Glass Cutaway Partition Walls
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0x7dd3fc,
+            transparent: true,
+            opacity: 0.22,
+            roughness: 0.15,
+            metalness: 0.1
+        });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+
+        // Cross Glass Walls
+        const wallX = new THREE.Mesh(new THREE.BoxGeometry(23.6, 3.6, 0.14), glassMat);
+        wallX.position.set(0, 1.85, 0);
+        dioramaGroup.add(wallX);
+
+        const wallZ = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.6, 23.6), glassMat);
+        wallZ.position.set(0, 1.85, 0);
+        dioramaGroup.add(wallZ);
+
+        // Center Pillar
+        const centerPillar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.8, 0.35), frameMat);
+        centerPillar.position.set(0, 1.9, 0);
+        dioramaGroup.add(centerPillar);
+
+        // Helper: Text Sprite Generator
+        function createTextSprite(text, hexColor) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            // Pill background
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.beginPath();
+            ctx.roundRect(24, 24, 464, 80, 40);
+            ctx.fill();
+
+            // Border
+            const colorStr = '#' + hexColor.toString(16).padStart(6, '0');
+            ctx.strokeStyle = colorStr;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 28px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 65);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(4.8, 1.2, 1);
+            return sprite;
+        }
+
+        // Helper: Desk
+        function createDesk(x, z, rotY = 0, roomId = 1) {
+            const group = new THREE.Group();
+            const top = new THREE.Mesh(
+                new THREE.BoxGeometry(3.6, 0.14, 2.0),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 })
+            );
+            top.position.y = 1.2;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            top.userData = { roomId };
+            group.add(top);
+            interactiveMeshes.push(top);
+
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6 });
+            const legOffsets = [[-1.6, -0.8], [1.6, -0.8], [-1.6, 0.8], [1.6, 0.8]];
+            legOffsets.forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2), legMat);
+                leg.position.set(lx, 0.6, lz);
+                group.add(leg);
+            });
+
+            group.position.set(x, 0.1, z);
+            group.rotation.y = rotY;
+            dioramaGroup.add(group);
+            return group;
+        }
+
+        // Helper: Stylized Mini Auditor Character
+        function createAuditor(x, z, rotY, shirtColor = 0x38bdf8, roomId = 1) {
+            const person = new THREE.Group();
+            
+            // Torso
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.28, 0.75, 16),
+                new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.6 })
+            );
+            body.position.y = 1.15;
+            body.castShadow = true;
+            person.add(body);
+
+            // Head
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 16, 16),
+                new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.4 })
+            );
+            head.position.y = 1.72;
+            head.castShadow = true;
+            person.add(head);
+
+            // Chair
+            const chairSeat = new THREE.Mesh(
+                new THREE.BoxGeometry(0.65, 0.1, 0.65),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            );
+            chairSeat.position.y = 0.72;
+            person.add(chairSeat);
+
+            const chairBack = new THREE.Mesh(
+                new THREE.BoxGeometry(0.65, 0.7, 0.1),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            );
+            chairBack.position.set(0, 1.05, -0.28);
+            person.add(chairBack);
+
+            const chairBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.05, 0.25, 0.72),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a })
+            );
+            chairBase.position.y = 0.36;
+            person.add(chairBase);
+
+            person.position.set(x, 0.1, z);
+            person.rotation.y = rotY;
+            person.traverse(obj => { if (obj.isMesh) { obj.userData = { roomId }; interactiveMeshes.push(obj); } });
+            dioramaGroup.add(person);
+            return person;
+        }
+
+        // Helper: Monitor
+        function createMonitor(x, y, z, rotY = 0, glowColor = 0x38bdf8) {
+            const group = new THREE.Group();
+            const screen = new THREE.Mesh(
+                new THREE.BoxGeometry(1.15, 0.68, 0.06),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a })
+            );
+            const display = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.05, 0.58),
+                new THREE.MeshBasicMaterial({ color: glowColor })
+            );
+            display.position.z = 0.035;
+            screen.add(display);
+            screen.position.y = 0.48;
+            group.add(screen);
+
+            const stand = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.04, 0.12, 0.25),
+                new THREE.MeshStandardMaterial({ color: 0x64748b })
+            );
+            stand.position.y = 0.12;
+            group.add(stand);
+
+            group.position.set(x, y, z);
+            group.rotation.y = rotY;
+            dioramaGroup.add(group);
+        }
+
+        // Helper: Document Stack
+        function createPaperStack(x, y, z, color = 0xffffff, height = 0.22) {
+            const paper = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, height, 0.72),
+                new THREE.MeshStandardMaterial({ color })
+            );
+            paper.position.set(x, y + height / 2, z);
+            paper.castShadow = true;
+            dioramaGroup.add(paper);
+            return paper;
+        }
+
+        // --- POPULATE ZONA 1: PEMERIKSAAN FISIK (-6, -6) ---
+        createDesk(-6, -6, 0, 1);
+        createAuditor(-6, -4.7, Math.PI, 0xf59e0b, 1);
+        createMonitor(-6, 1.37, -6.5, 0, 0xf59e0b);
+        createPaperStack(-7.1, 1.37, -5.8, 0xef4444, 0.28); // Faktur Fiktif Red-Flagged
+        createPaperStack(-5.0, 1.37, -5.9, 0xf8fafc, 0.20); // Surat Jalan
+        // Filing Cabinet Zona 1
+        const cab1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 1.1), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        cab1.position.set(-9.5, 1.3, -9.5);
+        cab1.castShadow = true;
+        dioramaGroup.add(cab1);
+
+        // --- POPULATE ZONA 2: KKP & AJE (6, -6) ---
+        createDesk(6, -6, Math.PI / 2, 2);
+        createAuditor(4.7, -6, Math.PI / 2, 0x10b981, 2);
+        createMonitor(6.5, 1.37, -6.6, -Math.PI / 2, 0x10b981);
+        createMonitor(6.5, 1.37, -5.3, -Math.PI / 2, 0x34d399);
+        createPaperStack(5.6, 1.37, -6.2, 0xfacc15, 0.30); // Binder KKP-B.100
+        createPaperStack(5.6, 1.37, -5.2, 0x38bdf8, 0.18); // Schedule AJE
+
+        // --- POPULATE ZONA 3: VERIFIKASI ERP & PINBOARD (-6, 6) ---
+        createDesk(-6, 5.5, 0, 3);
+        createAuditor(-6, 4.2, 0, 0x6366f1, 3);
+        createMonitor(-6, 1.37, 6.0, Math.PI, 0x6366f1);
+        // Evidence Pinboard on Back Wall
+        const pinboard = new THREE.Mesh(
+            new THREE.BoxGeometry(4.6, 2.4, 0.15),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 })
+        );
+        pinboard.position.set(-6, 2.4, 11.2);
+        dioramaGroup.add(pinboard);
+
+        // Evidence Cards + Red String on Pinboard
+        const pinCoords = [
+            new THREE.Vector3(-7.4, 2.9, 11.1),
+            new THREE.Vector3(-6.0, 2.0, 11.1),
+            new THREE.Vector3(-4.6, 2.8, 11.1)
+        ];
+        pinCoords.forEach(pt => {
+            const note = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.04), new THREE.MeshBasicMaterial({ color: 0xfef3c7 }));
+            note.position.copy(pt);
+            dioramaGroup.add(note);
+        });
+        const stringGeo = new THREE.BufferGeometry().setFromPoints(pinCoords);
+        const stringLine = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0xef4444 }));
+        dioramaGroup.add(stringLine);
+
+        // --- POPULATE ZONA 4: KONFERENSI OPINI AUDIT (6, 6) ---
+        const confTable = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.1, 2.1, 0.15, 32),
+            new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.4 })
+        );
+        confTable.position.set(6, 1.25, 6);
+        confTable.castShadow = true;
+        confTable.receiveShadow = true;
+        confTable.userData = { roomId: 4 };
+        dioramaGroup.add(confTable);
+        interactiveMeshes.push(confTable);
+
+        const confLeg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.35, 0.65, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b })
+        );
+        confLeg.position.set(6, 0.65, 6);
+        dioramaGroup.add(confLeg);
+
+        // Audit Partner & Audit Lead around Conference Table
+        createAuditor(6, 3.7, 0, 0xef4444, 4);
+        createAuditor(6, 8.3, Math.PI, 0x38bdf8, 4);
+
+        // Final Opinion Stamp / Document on Conference Table (Changes color with Opinion!)
+        const opinionDocMesh = createPaperStack(6, 1.33, 6, 0xef4444, 0.16);
+
+        // ==========================================
+        // 5. CAMERA NAVIGATION & RAYCASTING
+        // ==========================================
+        let activeRoom = 0;
+        let targetCamPos = { ...roomData[0].camPos };
+        let targetLookAt = { ...roomData[0].targetPos };
+        let isTransitioning = false;
+
+        function focusRoom(roomId) {
+            activeRoom = roomId;
+            const data = roomData[roomId];
+            targetCamPos = { ...data.camPos };
+            targetLookAt = { ...data.targetPos };
+            isTransitioning = true;
+
+            playTone(roomId === 0 ? 440 : 540 + roomId * 60, 'triangle', 0.14);
+
+            // Highlight active room light
+            Object.keys(roomLights).forEach(k => {
+                const id = Number(k);
+                roomLights[id].intensity = (roomId === 0 || roomId === id) ? 1.35 : 0.35;
+            });
+
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const btnId = Number(btn.getAttribute('data-room'));
+                if (btnId === roomId) {
+                    btn.className = "nav-btn active px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-sky-600 text-white shadow-md";
+                } else {
+                    btn.className = "nav-btn px-3 sm:px-4 py-2 rounded-xl sm:rounded-full text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 whitespace-nowrap";
+                }
+            });
+
+            // Switch to Detail Tab automatically when clicking a room
+            switchSideTab('detail', false);
+            renderRoomDetail(roomId);
+        }
+
+        function renderRoomDetail(roomId) {
+            const data = roomData[roomId];
+            const panel = document.getElementById('panel-content');
+
+            const metricsHtml = data.metrics.map(m => `
+                <div class="bg-slate-800/80 border border-slate-700/70 p-3 rounded-xl">
+                    <div class="text-[11px] text-slate-400">${m.label}</div>
+                    <div class="text-sm font-extrabold ${m.color} mt-0.5">${m.val}</div>
+                </div>
+            `).join('');
+
+            const evListHtml = data.evidence.map(ev => `
+                <li class="flex items-center justify-between py-2 border-b border-slate-800 last:border-none text-xs gap-2">
+                    <span class="text-slate-300">${ev.name}</span>
+                    <span class="font-bold whitespace-nowrap ${ev.highlight ? 'text-rose-400' : 'text-sky-300'}">${ev.val}</span>
+                </li>
+            `).join('');
+
+            panel.innerHTML = `
+                <div class="space-y-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border ${data.badgeStyle}">
+                            ${data.badge}
+                        </span>
+                        <h2 class="text-lg font-extrabold text-white mt-2 leading-snug">${data.title}</h2>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${data.desc}</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        ${metricsHtml}
+                    </div>
+
+                    <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-3.5">
+                        <h4 class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-folder-open"></i> ${data.evidenceTitle}
+                        </h4>
+                        <ul>${evListHtml}</ul>
+                    </div>
+
+                    <button onclick="${data.cta.action}" class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-600/25 transition flex items-center justify-center gap-2">
+                        <span>${data.cta.label}</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        // Stop auto camera lerp if user manually drags/zooms
+        controls.addEventListener('start', () => {
+            isTransitioning = false;
+        });
+
+        // Raycasting for Hover & Click on 3D Diorama
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const tooltip = document.getElementById('hover-tooltip');
+        let pointerDownPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+            if (hits.length > 0 && hits[0].object.userData.roomId) {
+                renderer.domElement.style.cursor = 'pointer';
+                const rId = hits[0].object.userData.roomId;
+                tooltip.textContent = `Klik: ${roomData[rId].badge}`;
+                tooltip.style.left = (e.clientX + 14) + 'px';
+                tooltip.style.top = (e.clientY + 14) + 'px';
+                tooltip.classList.remove('hidden');
+            } else {
+                renderer.domElement.style.cursor = 'grab';
+                tooltip.classList.add('hidden');
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            // Distinguish click from drag
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveMeshes, false);
+
+            if (hits.length > 0 && hits[0].object.userData.roomId) {
+                focusRoom(hits[0].object.userData.roomId);
+            }
+        });
+
+        // ==========================================
+        // 6. SIMULATOR AJE & SIDEBAR TABS LOGIC
+        // ==========================================
+        function switchSideTab(tabName, withSound = true) {
+            if (withSound) playTone(600, 'sine', 0.08);
+            ['detail', 'simulator', 'memo'].forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = "side-tab pb-2.5 px-2 text-xs font-bold border-b-2 border-sky-400 text-sky-400 transition";
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = "side-tab pb-2.5 px-2 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition";
+                }
+            });
+        }
+
+        function formatRupiah(num) {
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        function renderSimulator() {
+            const listEl = document.getElementById('aje-checklist');
+            listEl.innerHTML = ajeItems.map(item => `
+                <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${item.approved ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-800/60 border-slate-700/80 hover:border-slate-600'}">
+                    <input type="checkbox" ${item.approved ? 'checked' : ''} onchange="toggleAJE(${item.id})" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold ${item.approved ? 'text-emerald-400' : 'text-white'}">${item.code} • ${item.ref}</span>
+                            <span class="text-xs font-mono font-bold ${item.approved ? 'text-emerald-300 line-through opacity-75' : 'text-rose-400'}">${formatRupiah(item.impact)}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mt-0.5">${item.title}</p>
+                    </div>
+                </label>
+            `).join('');
+
+            // Calculate Remaining Unadjusted Misstatement
+            const totalSUM = 4309000000;
+            const adjustedAmount = ajeItems.filter(i => i.approved).reduce((acc, cur) => acc + cur.impact, 0);
+            const remaining = Math.max(0, totalSUM - adjustedAmount);
+
+            document.getElementById('remaining-misstatement').textContent = formatRupiah(remaining);
+            const pct = Math.min(100, (remaining / totalSUM) * 100);
+            const bar = document.getElementById('misstatement-bar');
+            bar.style.width = pct + '%';
+
+            const statusCard = document.getElementById('opinion-status-card');
+            const opIcon = document.getElementById('opinion-icon');
+            const opTitle = document.getElementById('opinion-title');
+            const opSub = document.getElementById('opinion-sub');
+            const remText = document.getElementById('remaining-misstatement');
+
+            if (remaining <= 300000000) {
+                // WTP (Unmodified)
+                statusCard.className = "p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 transition-all";
+                opIcon.className = "fa-solid fa-circle-check text-emerald-400 text-xl";
+                opTitle.className = "text-sm font-extrabold text-emerald-400";
+                opTitle.textContent = "WAJAR TANPA PENGECUALIAN (WTP)";
+                opSub.textContent = "Salah saji di bawah Tolerable Error (Rp 300 Juta). Opini Unmodified.";
+                remText.className = "font-bold text-emerald-400";
+                bar.className = "h-full bg-emerald-500 rounded-full transition-all duration-300";
+                opinionDocMesh.material.color.setHex(0x10b981);
+            } else if (remaining <= 500000000) {
+                // WDP (Qualified)
+                statusCard.className = "p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 transition-all";
+                opIcon.className = "fa-solid fa-circle-exclamation text-amber-400 text-xl";
+                opTitle.className = "text-sm font-extrabold text-amber-400";
+                opTitle.textContent = "WAJAR DENGAN PENGECUALIAN (WDP)";
+                opSub.textContent = "Salah saji material (> TE Rp 300 Jt) namun tidak pervasif.";
+                remText.className = "font-bold text-amber-400";
+                bar.className = "h-full bg-amber-500 rounded-full transition-all duration-300";
+                opinionDocMesh.material.color.setHex(0xf59e0b);
+            } else {
+                // Adverse
+                statusCard.className = "p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 transition-all";
+                opIcon.className = "fa-solid fa-circle-xmark text-rose-500 text-xl";
+                opTitle.className = "text-sm font-extrabold text-rose-400";
+                opTitle.textContent = "OPINI TIDAK WAJAR (ADVERSE)";
+                opSub.textContent = "Salah saji material & pervasif melebihi PM (Rp 500 Juta).";
+                remText.className = "font-bold text-rose-400";
+                bar.className = "h-full bg-rose-500 rounded-full transition-all duration-300";
+                opinionDocMesh.material.color.setHex(0xef4444);
+            }
+
+            const allApproved = ajeItems.every(i => i.approved);
+            document.getElementById('btn-toggle-all').textContent = allApproved ? "Batalkan Semua" : "Setujui Semua";
+        }
+
+        function toggleAJE(id) {
+            const target = ajeItems.find(i => i.id === id);
+            if (target) {
+                target.approved = !target.approved;
+                playTone(target.approved ? 720 : 380, 'sine', 0.1);
+                renderSimulator();
+            }
+        }
+
+        function toggleAllAJE() {
+            const allApproved = ajeItems.every(i => i.approved);
+            ajeItems.forEach(i => i.approved = !allApproved);
+            playTone(!allApproved ? 820 : 350, 'triangle', 0.15);
+            renderSimulator();
+        }
+
+        function openKKPModal() {
+            playTone(620, 'sine', 0.1);
+            document.getElementById('kkp-modal').classList.remove('hidden');
+        }
+
+        function closeKKPModal() {
+            playTone(460, 'sine', 0.08);
+            document.getElementById('kkp-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. ANIMATION LOOP & RESIZE HANDLER
+        // ==========================================
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // Gentle floating animation for room labels
+            dioramaGroup.children.forEach((child, idx) => {
+                if (child.type === 'Group') {
+                    child.children.forEach(sub => {
+                        if (sub.type === 'Sprite') {
+                            sub.position.y = 4.7 + Math.sin(elapsed * 2 + idx) * 0.12;
+                        }
+                    });
+                }
+            });
+
+            // Smooth camera transition when navigating rooms
+            if (isTransitioning) {
+                camera.position.x += (targetCamPos.x - camera.position.x) * 0.06;
+                camera.position.y += (targetCamPos.y - camera.position.y) * 0.06;
+                camera.position.z += (targetCamPos.z - camera.position.z) * 0.06;
+
+                controls.target.x += (targetLookAt.x - controls.target.x) * 0.06;
+                controls.target.y += (targetLookAt.y - controls.target.y) * 0.06;
+                controls.target.z += (targetLookAt.z - controls.target.z) * 0.06;
+
+                const dist = Math.hypot(
+                    targetCamPos.x - camera.position.x,
+                    targetCamPos.y - camera.position.y,
+                    targetCamPos.z - camera.position.z
+                );
+                if (dist < 0.05) isTransitioning = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        window.onload = function () {
+            renderRoomDetail(0);
+            renderSimulator();
+            animate();
+        };
+    </script>
+</body>
+</html>
