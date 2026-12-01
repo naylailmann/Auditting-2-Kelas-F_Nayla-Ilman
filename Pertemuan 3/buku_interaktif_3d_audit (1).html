@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Interaktif 3D: Audit Siklus Penjualan PT Technopak Nusantara</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+        :root {
+            --bg-color: #e8e2d8;
+            --page-bg: #fffcf8;
+            --text-color: #2c2925;
+            --accent-color: #8b4513; /* Classic brown ink */
+            --primary-blue: #3b5998;
+            --border-color: #d1c7bd;
+            --shadow-color: rgba(0, 0, 0, 0.35);
+            --paper-line: #e2dcd0;
+            --highlight: rgba(255, 223, 102, 0.4);
+            
+            --font-serif: 'Crimson Pro', serif;
+            --font-mono: 'Space Mono', monospace;
+        }
+
+        body.dark-mode {
+            --bg-color: #1c1a17;
+            --page-bg: #2b2824;
+            --text-color: #e6e0d3;
+            --accent-color: #d69055;
+            --primary-blue: #6ea4e8;
+            --border-color: #4a443b;
+            --shadow-color: rgba(0, 0, 0, 0.8);
+            --paper-line: #3b3630;
+            --highlight: rgba(214, 144, 85, 0.3);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-serif); }
+        
+        body { 
+            background: var(--bg-color); 
+            color: var(--text-color); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh; 
+            padding: 30px 20px; 
+            transition: background 0.5s ease;
+        }
+
+        /* Top Controls */
+        .top-controls { 
+            display: flex; 
+            gap: 15px; 
+            margin-bottom: 30px; 
+            z-index: 10;
+        }
+        
+        .btn { 
+            background: linear-gradient(to bottom, #fdfbf7, #f3efe6); 
+            border: 1px solid var(--border-color); 
+            padding: 10px 18px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            color: var(--accent-color); 
+            font-family: system-ui, sans-serif;
+            font-size: 14px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        
+        body.dark-mode .btn {
+            background: linear-gradient(to bottom, #3a3530, #2b2824);
+            color: var(--accent-color);
+        }
+
+        .btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15); 
+        }
+
+        /* Book Structure */
+        .book-viewport { 
+            perspective: 2000px; 
+            width: 100%; 
+            max-width: 1100px; 
+            height: 750px; 
+            position: relative; 
+        }
+        
+        .book { 
+            width: 100%; 
+            height: 100%; 
+            position: relative; 
+            transform-style: preserve-3d; 
+            display: flex; 
+            border-radius: 8px; 
+            box-shadow: 
+                -10px 15px 30px var(--shadow-color), 
+                0 0 10px rgba(0,0,0,0.1) inset;
+            background: #8b4513; /* Book cover spine color behind pages */
+            padding: 2px; /* Leather trim */
+        }
+        
+        body.dark-mode .book { background: #4a250a; }
+
+        /* Chapters/Pages (Double spread) */
+        .chapter { 
+            position: absolute; 
+            top: 2px; left: 2px; right: 2px; bottom: 2px;
+            display: none; 
+            grid-template-columns: 1fr 1fr; 
+            background: var(--page-bg);
+            border-radius: 6px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.05);
+        }
+        
+        .chapter.active { 
+            display: grid; 
+            opacity: 1;
+            /* Book fold shadow effect */
+            background-image: linear-gradient(
+                90deg, 
+                transparent 48%, 
+                rgba(0,0,0,0.08) 50%, 
+                rgba(255,255,255,0.4) 50.5%, 
+                transparent 52%
+            );
+        }
+
+        body.dark-mode .chapter.active {
+            background-image: linear-gradient(
+                90deg, 
+                transparent 48%, 
+                rgba(0,0,0,0.6) 50%, 
+                rgba(255,255,255,0.05) 50.5%, 
+                transparent 52%
+            );
+        }
+
+        .page { 
+            padding: 40px 45px; 
+            height: 100%; 
+            overflow-y: auto; 
+            background-image: repeating-linear-gradient(transparent, transparent 29px, var(--paper-line) 30px);
+            line-height: 30px; 
+            font-size: 17px;
+            position: relative;
+        }
+        
+        /* Custom Scrollbar for pages */
+        .page::-webkit-scrollbar { width: 6px; }
+        .page::-webkit-scrollbar-track { background: transparent; }
+        .page::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+        
+        .page-left { 
+            border-right: 1px solid var(--border-color); 
+            border-top-left-radius: 6px;
+            border-bottom-left-radius: 6px;
+        }
+        .page-right {
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+        }
+
+        /* Typography & Elements */
+        h2 { 
+            color: var(--accent-color); 
+            font-size: 26px; 
+            margin-bottom: 20px; 
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--accent-color); 
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        
+        h3 {
+            font-size: 20px;
+            margin: 20px 0 10px;
+            color: var(--primary-blue);
+            line-height: 1.3;
+        }
+
+        p { margin-bottom: 15px; text-align: justify; }
+
+        .sticky-note { 
+            background: #fff9c4; 
+            color: #333; 
+            padding: 15px 20px; 
+            border-left: 5px solid #fbc02d; 
+            border-radius: 2px; 
+            font-size: 15px; 
+            margin: 20px 10px; 
+            transform: rotate(-1.5deg); 
+            box-shadow: 2px 4px 8px rgba(0,0,0,0.1);
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            position: relative;
+            display: none; /* Hidden by default, shown in teacher mode */
+        }
+        
+        .sticky-note::before {
+            content: '📌 Note Pengajar';
+            display: block;
+            font-weight: bold;
+            color: #d32f2f;
+            margin-bottom: 5px;
+            font-family: system-ui, sans-serif;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        body.teacher-mode .sticky-note { display: block; animation: popIn 0.4s ease forwards; }
+
+        .formula-box { 
+            background: rgba(59, 89, 152, 0.05); 
+            border: 1px dashed var(--primary-blue); 
+            padding: 15px; 
+            border-radius: 4px; 
+            font-family: var(--font-mono); 
+            font-size: 14px; 
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+        
+        body.dark-mode .formula-box { background: rgba(110, 164, 232, 0.1); }
+
+        /* Interactive Flaps */
+        .flap-container { 
+            margin: 20px 0; 
+            border: 1px solid var(--border-color); 
+            border-radius: 4px; 
+            background: var(--page-bg);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        
+        .flap-header { 
+            background: rgba(139, 69, 19, 0.05); 
+            padding: 12px 16px; 
+            font-weight: bold; 
+            font-size: 16px; 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: space-between;
+            align-items: center;
+            font-family: system-ui, sans-serif;
+            transition: background 0.2s;
+        }
+        
+        .flap-header:hover { background: rgba(139, 69, 19, 0.1); }
+        .flap-icon { transition: transform 0.3s ease; }
+        .flap-container.open .flap-icon { transform: rotate(180deg); }
+        
+        .flap-content { 
+            padding: 15px 16px; 
+            display: none; 
+            background: rgba(0,0,0,0.01); 
+            border-top: 1px dashed var(--border-color); 
+            font-size: 15px; 
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .flap-container.open .flap-content { display: block; }
+
+        /* 3D Pop-up Stage */
+        .popup-stage { 
+            width: 100%; 
+            height: 250px; 
+            background: radial-gradient(circle at center, rgba(255,255,255,0.5) 0%, transparent 100%);
+            border: 1px solid var(--border-color); 
+            border-radius: 6px; 
+            perspective: 800px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin: 20px 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        body.dark-mode .popup-stage { background: radial-gradient(circle at center, rgba(0,0,0,0.3) 0%, transparent 100%); }
+
+        .popup-model { 
+            transform-style: preserve-3d; 
+            transform: rotateX(15deg) rotateY(-10deg); 
+            display: flex; 
+            gap: 20px;
+            transition: transform 0.5s ease;
+        }
+        
+        .popup-stage:hover .popup-model {
+            transform: rotateX(5deg) rotateY(10deg);
+        }
+
+        .card-3d { 
+            width: 120px; 
+            height: 150px; 
+            background: #fff; 
+            border: 2px solid var(--accent-color); 
+            border-radius: 4px; 
+            padding: 10px; 
+            text-align: center; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: flex-start;
+            box-shadow: 5px 10px 15px rgba(0,0,0,0.2);
+            position: relative;
+            transform-origin: bottom center;
+            /* Fold up animation base */
+            transform: rotateX(-80deg);
+            opacity: 0;
+        }
+
+        body.dark-mode .card-3d { background: #dedad2; color: #111; }
+
+        .chapter.active .card-3d {
+            animation: popUpCard 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 0.3s;
+        }
+
+        .chapter.active .card-3d:nth-child(2) { animation-delay: 0.5s; }
+        .chapter.active .card-3d:nth-child(3) { animation-delay: 0.7s; }
+
+        .card-3d h4 { font-family: system-ui, sans-serif; font-size: 13px; margin-bottom: 8px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+        .card-3d .amt { color: #d32f2f; font-weight: bold; font-family: var(--font-mono); font-size: 12px; margin-top: auto; }
+        .card-3d .doc-icon { font-size: 24px; margin: 10px 0; }
+
+        /* Navigation Footer */
+        .nav-footer { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-top: 25px; 
+            width: 100%; 
+            max-width: 1100px;
+            font-family: system-ui, sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .page-num { background: var(--page-bg); padding: 5px 15px; border-radius: 15px; border: 1px solid var(--border-color); }
+
+        /* Animations */
+        @keyframes popUpCard {
+            0% { transform: rotateX(-80deg) translateZ(0); opacity: 0; }
+            100% { transform: rotateX(0deg) translateZ(30px); opacity: 1; }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.9) rotate(-3deg); }
+            100% { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Page turning effect overlay */
+        .turn-overlay {
+            position: absolute;
+            top: 0; right: 0; bottom: 0; width: 50%;
+            background: linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 100%);
+            transform-origin: left center;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 5;
+        }
+
+        .turn-anim-right { animation: turnPageRight 0.6s ease-in-out; }
+        .turn-anim-left { animation: turnPageLeft 0.6s ease-in-out; left: 0; right: auto; transform-origin: right center; background: linear-gradient(to left, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 100%);}
+
+        @keyframes turnPageRight {
+            0% { transform: rotateY(0); opacity: 0.5; }
+            100% { transform: rotateY(-180deg); opacity: 0; }
+        }
+        @keyframes turnPageLeft {
+            0% { transform: rotateY(0); opacity: 0.5; }
+            100% { transform: rotateY(180deg); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-controls">
+        <button class="btn" onclick="toggleTeacherMode()" id="btn-teacher">👨‍🏫 Mode Pengajar: OFF</button>
+        <button class="btn" onclick="toggleDarkMode()">🌙 Mode Gelap/Terang</button>
+        <button class="btn" onclick="toggleAudio()" id="btn-audio">🔊 Audio: ON</button>
+    </div>
+
+    <div class="book-viewport" id="viewport">
+        <div class="book" id="book">
+            
+            <div class="turn-overlay" id="page-turner"></div>
+
+            <!-- Bab 1: Pengantar -->
+            <div class="chapter active" id="chap-1">
+                <div class="page page-left">
+                    <h2>Bab I: Profil PT Technopak Nusantara</h2>
+                    <p>PT Technopak Nusantara merupakan perusahaan manufaktur pengemasan yang sedang diaudit oleh KAP Haryanto & Rekan untuk tahun buku 2023.</p>
+                    <p>Buku kerja ini merangkum temuan audit spesifik pada siklus Penjualan dan Penagihan (<i>Sales and Collection Cycle</i>), mengacu pada metodologi <b>Arens Bab 14</b>.</p>
+                    
+                    <div class="sticky-note">
+                        Fokus utama materi ini adalah pengujian Test of Details of Balances (TDB) pada akun Piutang Usaha. Pastikan mahasiswa memahami konsep Cut-off (Pisah Batas) sebelum lanjut ke Bab 3.
+                    </div>
+                </div>
+                <div class="page page-right">
+                    <h3>Materialitas Audit</h3>
+                    <p>Sebelum mengevaluasi salah saji, auditor menetapkan ambang batas materialitas untuk memandu opini audit.</p>
+                    
+                    <div class="formula-box">
+                        // Parameter Metrik Materialitas<br>
+                        Planning Materiality (PM) = Rp 500.000.000<br>
+                        Tolerable Misstatement (TE) = Rp 300.000.000
+                    </div>
+                    
+                    <p>Setiap jurnal penyesuaian (AJE) yang ditemukan akan dievaluasi dampaknya terhadap ambang batas Tolerable Error (TE) ini.</p>
+                </div>
+            </div>
+
+            <!-- Bab 2: 3D Dokumen -->
+            <div class="chapter" id="chap-2">
+                <div class="page page-left">
+                    <h2>Bab II: Tracing Dokumen Penjualan</h2>
+                    <p>Dalam memverifikasi asersi <i>Occurrence</i> (Keterjadian), auditor melakukan <i>vouching</i> dari Jurnal Penjualan mundur ke dokumen sumber.</p>
+                    
+                    <div class="popup-stage">
+                        <div class="popup-model">
+                            <div class="card-3d">
+                                <h4>Sales Invoice</h4>
+                                <div class="doc-icon">🧾</div>
+                                <span class="amt">INV-0982</span>
+                            </div>
+                            <div class="card-3d">
+                                <h4>Shipping Doc</h4>
+                                <div class="doc-icon">🚚</div>
+                                <span class="amt">SJ-221A</span>
+                            </div>
+                            <div class="card-3d">
+                                <h4>Sales Order</h4>
+                                <div class="doc-icon">📝</div>
+                                <span class="amt">PO-Cust-99</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="text-align: center; font-size: 14px; font-style: italic; margin-top: -10px; color: var(--primary-blue);">Tiga pilar dokumen (Three-way match)</p>
+                </div>
+                <div class="page page-right">
+                    <h3>Temuan 1: Penjualan Fiktif (AJE 1)</h3>
+                    <p>Ditemukan pencatatan di Jurnal Penjualan sebesar <b>Rp 754.800.000</b> tanpa didukung oleh dokumen pengiriman (Surat Jalan) yang sah.</p>
+                    
+                    <div class="flap-container">
+                        <div class="flap-header" onclick="toggleFlap(this)">
+                            Lihat Usulan Jurnal Penyesuaian (AJE 1)
+                            <span class="flap-icon">▼</span>
+                        </div>
+                        <div class="flap-content">
+                            <div class="formula-box">
+                                (Dr) Sales...................... Rp 754.8M<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) Accounts Receivable........ Rp 754.8M<br>
+                                <br>
+                                <i>Asersi yang dilanggar: Occurrence (Keterjadian)</i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="sticky-note">
+                        Tanyakan pada kelas: Apa dampak penjualan fiktif terhadap Harga Pokok Penjualan (COGS)? Jawab: Tidak ada jurnal COGS/Inventory karena barang memang tidak pernah keluar.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bab 3: Pisah Batas (Cut-off) -->
+            <div class="chapter" id="chap-3">
+                <div class="page page-left">
+                    <h2>Bab III: Pengujian Pisah Batas (Cut-off)</h2>
+                    <p>Pengujian <i>cut-off</i> memastikan transaksi dicatat pada periode yang tepat (sebelum vs sesudah 31 Desember 2023).</p>
+                    
+                    <h3>Temuan 2: FOB Destination (AJE 2)</h3>
+                    <p>Barang dikirim tanggal 30 Des 2023 dengan syarat <i>FOB Destination</i>. Barang diterima pelanggan tanggal 3 Jan 2024. Perusahaan telah mencatat penjualan ini di tahun 2023 sebesar <b>Rp 943.500.000</b>.</p>
+                    
+                    <div class="flap-container">
+                        <div class="flap-header" onclick="toggleFlap(this)">
+                            Analisis & Jurnal (AJE 2)
+                            <span class="flap-icon">▼</span>
+                        </div>
+                        <div class="flap-content">
+                            Karena FOB Destination, hak milik berpindah saat barang sampai (3 Jan 24). Penjualan 2023 harus dibatalkan.
+                            <div class="formula-box">
+                                (Dr) Sales................... Rp 943.5M<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) Accounts Receivable..... Rp 943.5M<br><br>
+                                (Dr) Inventory............... Rp xxx<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) COGS.................... Rp xxx
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page page-right">
+                    <h3>Temuan 4: Unbilled Shipment (AJE 4)</h3>
+                    <p>Kebalikan dari kasus sebelumnya. Terdapat barang yang sudah dikirim dengan FOB Shipping Point pada tanggal 29 Des 2023, namun karena sistem <i>down</i>, faktur belum dibuat dan penjualan belum dicatat hingga 5 Jan 2024. Nilai: <b>Rp 999.000.000</b>.</p>
+
+                    <div class="flap-container">
+                        <div class="flap-header" onclick="toggleFlap(this)">
+                            Lihat Jurnal (AJE 4)
+                            <span class="flap-icon">▼</span>
+                        </div>
+                        <div class="flap-content">
+                            Transaksi harus ditarik masuk ke tahun 2023 (Understatement).
+                            <div class="formula-box">
+                                (Dr) Accounts Receivable..... Rp 999.0M<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) Sales................... Rp 999.0M<br>
+                                <br>
+                                <i>Asersi: Completeness (Kelengkapan)</i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="sticky-note">
+                        Tekankan bahwa kesalahan cut-off bisa berupa overstatement maupun understatement.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bab 4: Konfirmasi -->
+            <div class="chapter" id="chap-4">
+                <div class="page page-left">
+                    <h2>Bab IV: Balasan Konfirmasi</h2>
+                    <p>Auditor mengirimkan surat konfirmasi positif ke debitur. PT Cipta Graha membalas tidak setuju dengan saldo.</p>
+                    
+                    <h3>Temuan 3: Retur yang Belum Dicatat</h3>
+                    <p>Balasan konfirmasi dari PT Cipta Graha: <i>"Kami sudah mengembalikan barang retur (memo kredit) pada tanggal 28 Desember senilai Rp 355.200.000, namun masih tercatat sebagai piutang di mutasi kami."</i></p>
+                    
+                     <div class="flap-container">
+                        <div class="flap-header" onclick="toggleFlap(this)">
+                            Jurnal Retur (AJE 3)
+                            <span class="flap-icon">▼</span>
+                        </div>
+                        <div class="flap-content">
+                            <div class="formula-box">
+                                (Dr) Sales Returns & Allow... Rp 355.2M<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) Accounts Receivable..... Rp 355.2M
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page page-right">
+                    <h2>Bab V: Valuasi (CKPN)</h2>
+                    <p>Asersi Penilaian & Alokasi (<i>Valuation & Allocation</i>) mengharuskan piutang dinilai pada <i>Net Realizable Value</i>.</p>
+                    
+                    <h3>Temuan 6: Kebangkrutan Debitur</h3>
+                    <p>PT Megatronics (saldo piutang Rp 1,68 Miliar) dinyatakan pailit pada bulan Februari 2024 (subsequent event). Manajemen Technopak belum membentuk Cadangan Kerugian Piutang (CKPN) yang memadai di tahun 2023.</p>
+                    
+                    <div class="flap-container">
+                        <div class="flap-header" onclick="toggleFlap(this)">
+                            Jurnal CKPN (AJE 6)
+                            <span class="flap-icon">▼</span>
+                        </div>
+                        <div class="flap-content">
+                            <div class="formula-box">
+                                (Dr) Bad Debt Expense........ Rp 1.68B<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;(Cr) AFDA (CKPN)............. Rp 1.68B
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="sticky-note">
+                        Jelaskan konsep Type-1 Subsequent Event: Peristiwa setelah tanggal neraca yang memberikan bukti tambahan tentang kondisi yang sudah ada di tanggal neraca (memerlukan penyesuaian/AJE).
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="nav-footer">
+        <button class="btn" onclick="changeChapter(-1)">◀ Halaman Sebelumnya</button>
+        <span class="page-num">Bagian <span id="current-page-num"><bdi dir="ltr">1</bdi></span> dari <bdi dir="ltr">4</bdi></span>
+        <button class="btn" onclick="changeChapter(1)">Halaman Berikutnya ▶</button>
+    </div>
+
+    <script>
+        // State
+        let currentChap = 1;
+        const totalChaps = 4;
+        let audioEnabled = true;
+        let teacherMode = false;
+
+        // Toggle Flaps
+        function toggleFlap(headerEl) {
+            const container = headerEl.parentElement;
+            container.classList.toggle('open');
+            playPaperRustle();
+        }
+
+        // Toggle Teacher Mode
+        function toggleTeacherMode() {
+            teacherMode = !teacherMode;
+            document.body.classList.toggle('teacher-mode', teacherMode);
+            const btn = document.getElementById('btn-teacher');
+            btn.innerHTML = teacherMode ? '👨‍🏫 Mode Pengajar: ON' : '👨‍🏫 Mode Pengajar: OFF';
+            btn.style.color = teacherMode ? '#d32f2f' : '';
+        }
+
+        // Toggle Dark Mode
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+        }
+
+        // Toggle Audio
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('btn-audio').innerHTML = audioEnabled ? '🔊 Audio: ON' : '🔇 Audio: OFF';
+        }
+
+        // Navigation Logic with Visual Effects
+        function changeChapter(dir) {
+            const newChap = currentChap + dir;
+            if (newChap >= 1 && newChap <= totalChaps) {
+                
+                // Trigger page turn animation overlay
+                const turner = document.getElementById('page-turner');
+                turner.className = 'turn-overlay'; // reset
+                
+                // Small timeout to allow reflow
+                setTimeout(() => {
+                    turner.classList.add(dir > 0 ? 'turn-anim-right' : 'turn-anim-left');
+                }, 10);
+
+                // Play sound
+                playFlipSound();
+
+                // Swap active class after half the animation duration to hide the harsh transition
+                setTimeout(() => {
+                    document.getElementById(`chap-${currentChap}`).classList.remove('active');
+                    currentChap = newChap;
+                    document.getElementById(`chap-${currentChap}`).classList.add('active');
+                    document.getElementById('current-page-num').innerHTML = `<bdi dir="ltr">${currentChap}</bdi>`;
+                    
+                    // Reset all flaps on new page
+                    document.querySelectorAll('.flap-container.open').forEach(el => el.classList.remove('open'));
+                }, 300); // 300ms is half of the 0.6s css animation
+            }
+        }
+
+        // Web Audio API Synthesizer - Page Flip
+        function playFlipSound() {
+            if (!audioEnabled) return;
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Noise burst for paper sliding
+                const bufferSize = audioCtx.sampleRate * 0.2;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                
+                // Bandpass filter to make it sound like paper (mid-frequencies)
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass'; 
+                filter.frequency.value = 1200; 
+                filter.Q.value = 1.5;
+                
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                
+                noise.connect(filter); 
+                filter.connect(gain); 
+                gain.connect(audioCtx.destination);
+                
+                noise.start();
+            } catch(e) {
+                console.log("Audio API not supported or blocked");
+            }
+        }
+
+        // Web Audio API - Softer rustle for flaps
+        function playPaperRustle() {
+            if (!audioEnabled) return;
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const bufferSize = audioCtx.sampleRate * 0.1;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) { data[i] = Math.random() * 2 - 1; }
+                
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'highpass'; 
+                filter.frequency.value = 2500; 
+                
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                
+                noise.connect(filter); 
+                filter.connect(gain); 
+                gain.connect(audioCtx.destination);
+                
+                noise.start();
+            } catch(e) {}
+        }
+
+    </script>
+</body>
+</html>
