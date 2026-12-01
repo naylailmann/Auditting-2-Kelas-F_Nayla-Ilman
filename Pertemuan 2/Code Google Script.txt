@@ -1,0 +1,161 @@
+/**
+ * Aplikasi Kertas Kerja Pemeriksaan (KKP) - PT Technopak Nusantara
+ * Modul: Siklus Penjualan dan Penagihan (Auditing II - Bab 14 & 15)
+ */
+
+function doGet(e) {
+  return HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('KKP Digital - PT Technopak Nusantara')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/**
+ * Mendapatkan parameter perencanaan perikatan dan materialitas audit
+ */
+function getAuditEngagementData() {
+  return {
+    clientName: "PT Technopak Nusantara",
+    period: "31 Desember 2023",
+    engagementPartner: "KAP Haryanto & Rekan",
+    planningMateriality: 500000000,
+    performanceMateriality: 300000000,
+    trivialThreshold: 15000000,
+    totalSales: 50000000000,
+    totalReceivables: 8750000000
+  };
+}
+
+/**
+ * Mengambil daftar sampel audit faktur penjualan dan status pengujiannya
+ */
+function getSamplingData() {
+  // Dalam implementasi live, data ini dapat diambil langsung via SpreadsheetApp.getActiveSpreadsheet()
+  return [
+    {
+      invoiceNo: "INV-10115",
+      date: "2023-12-15",
+      customer: "PT Global Mandiri",
+      amount: 210000000,
+      soNo: "SO-7740",
+      doNo: "SJ-8711",
+      terms: "FOB Shipping Point",
+      attr1_creditAuth: "Deviation (Diparaf SPV tanpa kuasa)",
+      attr2_threeWayMatch: "OK",
+      attr3_cutoffTiming: "OK",
+      auditStatus: "Control Deviation"
+    },
+    {
+      invoiceNo: "INV-10190",
+      date: "2023-12-20",
+      customer: "PT Makmur Jaya Perkasa",
+      amount: 450000000,
+      soNo: "SO-7788",
+      doNo: "SJ-8755",
+      terms: "FOB Shipping Point",
+      attr1_creditAuth: "OK",
+      attr2_threeWayMatch: "OK",
+      attr3_cutoffTiming: "OK",
+      auditStatus: "Clear"
+    },
+    {
+      invoiceNo: "INV-10280",
+      date: "2023-12-29",
+      customer: "PT Borneo Prima",
+      amount: 680000000,
+      soNo: "SO-7890",
+      doNo: "-",
+      terms: "FOB Destination",
+      attr1_creditAuth: "OK",
+      attr2_threeWayMatch: "Deviation (Tanpa Surat Jalan)",
+      attr3_cutoffTiming: "Deviation",
+      auditStatus: "Fictitious / Premature Sales"
+    },
+    {
+      invoiceNo: "INV-10288",
+      date: "2023-12-30",
+      customer: "PT Mutiara Elektro",
+      amount: 850000000,
+      soNo: "SO-7899",
+      doNo: "SJ-8840",
+      terms: "FOB Destination",
+      attr1_creditAuth: "OK",
+      attr2_threeWayMatch: "OK",
+      attr3_cutoffTiming: "Deviation (Diterima 3 Jan 2024)",
+      auditStatus: "Cutoff Error"
+    },
+    {
+      invoiceNo: "INV-10292",
+      date: "2023-12-31",
+      customer: "PT Cipta Graha",
+      amount: 320000000,
+      soNo: "SO-7905",
+      doNo: "SJ-8845",
+      terms: "FOB Destination",
+      attr1_creditAuth: "OK",
+      attr2_threeWayMatch: "OK",
+      attr3_cutoffTiming: "Deviation (Diterima 4 Jan 2024)",
+      auditStatus: "Cutoff Error"
+    }
+  ];
+}
+
+/**
+ * Mengambil ringkasan Usulan Jurnal Penyesuaian Audit (AJE)
+ */
+function getAuditAdjustments() {
+  return [
+    {
+      ref: "AJE-01",
+      accountDebit: "41100 - Penjualan Bruto",
+      accountCredit: "11200 - Piutang Usaha (PT Borneo Prima)",
+      amount: 680000000,
+      reason: "Koreksi pengakuan penjualan prematur tanpa dokumen pengiriman sah (INV-10280)"
+    },
+    {
+      ref: "AJE-02",
+      accountDebit: "41100 - Penjualan Bruto",
+      accountCredit: "11200 - Piutang Usaha (PT Mutiara & PT Cipta)",
+      amount: 1170000000,
+      reason: "Koreksi pisah batas (cutoff) penjualan FOB Destination yang tiba di Januari 2024 (INV-10288 & 10292)"
+    },
+    {
+      ref: "AJE-03",
+      accountDebit: "11200 - Piutang Usaha (PT Elang Perkasa)",
+      accountCredit: "41100 - Penjualan Bruto",
+      amount: 900000000,
+      reason: "Akrual penjualan atas barang terkirim FOB Shipping Point sebelum akhir tahun belum difakturkan (SJ-8842)"
+    }
+  ];
+}
+
+/**
+ * Fungsi untuk mencatat AJE baru ke dalam lembar kerja Google Sheets
+ */
+function submitAJE(entry) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("Ringkasan AJE");
+    
+    if (!sheet) {
+      sheet = ss.insertSheet("Ringkasan AJE");
+      sheet.appendRow(["Timestamp", "Ref", "Debit", "Kredit", "Nilai (Rp)", "Keterangan Audit", "Auditor"]);
+      sheet.getRange(1, 1, 1, 7).setFontWeight("bold").setBackground("#2F5496").setFontColor("#FFFFFF");
+    }
+    
+    sheet.appendRow([
+      new Date(),
+      entry.ref,
+      entry.debit,
+      entry.credit,
+      Number(entry.amount),
+      entry.reason,
+      Session.getActiveUser().getEmail() || "Auditor In-Charge"
+    ]);
+    
+    return { success: true, message: "AJE berhasil dibukukan ke Kertas Kerja!" };
+  } catch (err) {
+    return { success: false, message: err.toString() };
+  }
+}

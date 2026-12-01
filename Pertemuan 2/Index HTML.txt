@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>KKP Digital - PT Technopak Nusantara</title>
+  <!-- Bootstrap 5 CSS & Font Awesome -->
+  <link href="[suspicious link removed]" rel="stylesheet">
+  <link rel="stylesheet" href="[suspicious link removed]">
+  <style>
+    body {
+      background-color: #f4f6f9;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .audit-header {
+      background: linear-gradient(135deg, #1f3a60 0%, #2F5496 100%);
+      color: white;
+      padding: 1.5rem 0;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .metric-card {
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: transform 0.2s;
+    }
+    .metric-card:hover {
+      transform: translateY(-3px);
+    }
+    .nav-tabs .nav-link {
+      font-weight: 600;
+      color: #495057;
+    }
+    .nav-tabs .nav-link.active {
+      color: #2F5496;
+      border-bottom: 3px solid #2F5496;
+    }
+    .badge-deviation {
+      background-color: #ffcccc;
+      color: #b30000;
+      border: 1px solid #ff9999;
+    }
+    .badge-clear {
+      background-color: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+    .table thead {
+      background-color: #2F5496;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Panel -->
+  <header class="audit-header mb-4">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <h2 class="mb-1"><i class="fa-solid fa-folder-open me-2"></i>Kertas Kerja Pemeriksaan (KKP)</h2>
+          <p class="mb-0 text-light opacity-75">Klien: <strong>PT Technopak Nusantara</strong> | Periode: <strong>31 Desember 2023</strong> | KAP Haryanto & Rekan</p>
+        </div>
+        <div class="text-end">
+          <span class="badge bg-warning text-dark px-3 py-2 fs-6"><i class="fa-solid fa-shield-halved me-1"></i> Siklus Penjualan & Piutang</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container mb-5">
+    
+    <!-- Parameter Materialitas & Risiko -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="card metric-card p-3 bg-white border-start border-4 border-primary">
+          <div class="text-muted small">Planning Materiality (PM)</div>
+          <div class="fs-5 fw-bold text-primary">Rp 500.000.000</div>
+          <div class="text-muted small">1% dari Acuan Penjualan</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric-card p-3 bg-white border-start border-4 border-warning">
+          <div class="text-muted small">Tolerable Error (TE / PM)</div>
+          <div class="fs-5 fw-bold text-warning">Rp 300.000.000</div>
+          <div class="text-muted small">60% x Planning Materiality</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric-card p-3 bg-white border-start border-4 border-danger">
+          <div class="text-muted small">Ambang Batas Trivial (SUM)</div>
+          <div class="fs-5 fw-bold text-danger">Rp 15.000.000</div>
+          <div class="text-muted small">Batas Salah Saji Yang Diabaikan</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric-card p-3 bg-white border-start border-4 border-success">
+          <div class="text-muted small">Sampling Parameter (TOC)</div>
+          <div class="fs-5 fw-bold text-success">TER: 5% | ARO: 5%</div>
+          <div class="text-muted small">Populasi N=4.800 | Sampel n=100</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigasi Modul -->
+    <ul class="nav nav-tabs mb-4" id="kkpTab" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active" id="sampling-tab" data-bs-toggle="tab" data-bs-target="#sampling" type="button">
+          <i class="fa-solid fa-list-check me-2"></i>Pengujian Sampel Transaksi (Chapter 15)
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" id="adjustments-tab" data-bs-toggle="tab" data-bs-target="#adjustments" type="button">
+          <i class="fa-solid fa-pen-ruler me-2"></i>Usulan Penyesuaian Audit (AJE)
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" id="addAje-tab" data-bs-toggle="tab" data-bs-target="#addAje" type="button">
+          <i class="fa-solid fa-file-circle-plus me-2"></i>Input Form Jurnal Audit
+        </button>
+      </li>
+    </ul>
+
+    <!-- Konten Tab -->
+    <div class="tab-content" id="kkpTabContent">
+      
+      <!-- TAB 1: Sampling Atribut -->
+      <div class="tab-pane fade show active" id="sampling">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 text-dark"><i class="fa-solid fa-table me-2 text-primary"></i>Daftar Temuan Sampel Faktur Penjualan</h5>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadSamplingData()"><i class="fa-solid fa-arrows-rotate me-1"></i>Muat Ulang Data</button>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>No. Faktur</th>
+                    <th>Tanggal</th>
+                    <th>Nama Pelanggan</th>
+                    <th>Nilai (Rp)</th>
+                    <th>Syarat Kirim</th>
+                    <th>Atribut 1 (Kredit)</th>
+                    <th>Atribut 2 (3-Way Match)</th>
+                    <th>Atribut 3 (Cutoff)</th>
+                    <th>Hasil Investigasi</th>
+                  </tr>
+                </thead>
+                <tbody id="samplingTableBody">
+                  <tr>
+                    <td colspan="9" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat data pengujian sampel...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Ringkasan AJE -->
+      <div class="tab-pane fade" id="adjustments">
+        <div class="card shadow-sm border-0">
+          <div class="card-header bg-white py-3">
+            <h5 class="mb-0 text-dark"><i class="fa-solid fa-scale-balanced me-2 text-warning"></i>Schedule of Adjusting Journal Entries (SAJE)</h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Ref</th>
+                    <th>Akun Debit</th>
+                    <th>Akun Kredit</th>
+                    <th class="text-end">Nilai Koreksi (Rp)</th>
+                    <th>Uraian & Justifikasi Temuan Audit</th>
+                  </tr>
+                </thead>
+                <tbody id="ajeTableBody">
+                  <tr>
+                    <td colspan="5" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2"></i>Memuat usulan penyesuaian audit...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Input Form AJE -->
+      <div class="tab-pane fade" id="addAje">
+        <div class="card shadow-sm border-0 col-lg-8 mx-auto">
+          <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0"><i class="fa-solid fa-file-signature me-2"></i>Form Pengajuan Jurnal Koreksi Pemeriksaan</h5>
+          </div>
+          <div class="card-body p-4">
+            <form id="formAJE" onsubmit="handleFormSubmit(event)">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Nomor Referensi KKP</label>
+                <input type="text" class="form-control" id="ajeRef" placeholder="Contoh: AJE-04" required>
+              </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Akun Debit</label>
+                  <input type="text" class="form-control" id="ajeDebit" placeholder="Contoh: 41100 - Penjualan Bruto" required>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-bold">Akun Kredit</label>
+                  <input type="text" class="form-control" id="ajeCredit" placeholder="Contoh: 11200 - Piutang Usaha" required>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Jumlah Moneter (Rp)</label>
+                <input type="number" class="form-control" id="ajeAmount" placeholder="Masukkan angka nominal" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Alasan / Temuan Audit (Dasar Standar Akuntansi)</label>
+                <textarea class="form-control" id="ajeReason" rows="3" placeholder="Jelaskan dasar temuan salah saji atau pelanggaran pisah batas..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" id="btnSubmit">
+                <i class="fa-solid fa-save me-2"></i>Simpan ke Kertas Kerja (Sheets)
+              </button>
+            </form>
+            <div id="alertPlaceholder" class="mt-3"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="[suspicious link removed]"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      loadSamplingData();
+      loadAJEData();
+    });
+
+    function formatRupiah(num) {
+      return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+    }
+
+    function loadSamplingData() {
+      google.script.run.withSuccessHandler(renderSamplingTable).getSamplingData();
+    }
+
+    function renderSamplingTable(data) {
+      const tbody = document.getElementById('samplingTableBody');
+      tbody.innerHTML = '';
+      data.forEach(item => {
+        const isAnomaly = item.auditStatus !== 'Clear';
+        const badgeClass = isAnomaly ? 'badge-deviation' : 'badge-clear';
+        
+        tbody.innerHTML += `
+          <tr class="${isAnomaly ? 'table-warning' : ''}">
+            <td class="fw-bold">${item.invoiceNo}</td>
+            <td>${item.date}</td>
+            <td>${item.customer}</td>
+            <td>${formatRupiah(item.amount)}</td>
+            <td><span class="badge bg-secondary">${item.terms}</span></td>
+            <td><small>${item.attr1_creditAuth}</small></td>
+            <td><small>${item.attr2_threeWayMatch}</small></td>
+            <td><small>${item.attr3_cutoffTiming}</small></td>
+            <td><span class="badge ${badgeClass}">${item.auditStatus}</span></td>
+          </tr>
+        `;
+      });
+    }
+
+    function loadAJEData() {
+      google.script.run.withSuccessHandler(renderAJETable).getAuditAdjustments();
+    }
+
+    function renderAJETable(data) {
+      const tbody = document.getElementById('ajeTableBody');
+      tbody.innerHTML = '';
+      data.forEach(item => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="fw-bold text-primary">${item.ref}</td>
+            <td class="text-danger fw-semibold">${item.accountDebit}</td>
+            <td class="text-success fw-semibold">${item.accountCredit}</td>
+            <td class="text-end fw-bold">${formatRupiah(item.amount)}</td>
+            <td><small class="text-muted">${item.reason}</small></td>
+          </tr>
+        `;
+      });
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Menyimpan...';
+
+      const entry = {
+        ref: document.getElementById('ajeRef').value,
+        debit: document.getElementById('ajeDebit').value,
+        credit: document.getElementById('ajeCredit').value,
+        amount: document.getElementById('ajeAmount').value,
+        reason: document.getElementById('ajeReason').value
+      };
+
+      google.script.run.withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-save me-2"></i>Simpan ke Kertas Kerja (Sheets)';
+        const alertBox = document.getElementById('alertPlaceholder');
+        if (res.success) {
+          alertBox.innerHTML = `<div class="alert alert-success alert-dismissible fade show">${res.message}</div>`;
+          document.getElementById('formAJE').reset();
+          loadAJEData();
+        } else {
+          alertBox.innerHTML = `<div class="alert alert-danger alert-dismissible fade show">${res.message}</div>`;
+        }
+      }).submitAJE(entry);
+    }
+  </script>
+</body>
+</html>
